@@ -8,6 +8,19 @@ export default function PDFToWord() {
     const [file, setFile] = useState(null)
     const [result, setResult] = useState(null)
     const [loading, setLoading] = useState(false)
+    const [isDragging, setIsDragging] = useState(false)
+
+    const handleDrop = (e) => {
+        e.preventDefault()
+        setIsDragging(false)
+        const droppedFile = e.dataTransfer.files[0]
+        if (!droppedFile) return
+        if (droppedFile.type !== 'application/pdf' && !droppedFile.name.toLowerCase().endsWith('.pdf')) {
+            showToast('Please drop a PDF file', 'error')
+            return
+        }
+        handleFileSelect({ target: { files: [droppedFile] } })
+    }
 
     const handleFileSelect = async (e) => {
         const selectedFile = e.target.files[0]
@@ -74,10 +87,16 @@ export default function PDFToWord() {
     return (
         <>
 
-            <div className="file-upload" onClick={() => document.getElementById('pdfFile').click()}>
+            <div
+                className={`file-upload${isDragging ? ' dragover' : ''}`}
+                onClick={() => document.getElementById('pdfFile').click()}
+                onDragOver={(e) => { e.preventDefault(); setIsDragging(true) }}
+                onDragLeave={() => setIsDragging(false)}
+                onDrop={handleDrop}
+            >
                 <div className="file-upload-icon">↑</div>
                 <div className="file-upload-text">
-                    <strong>Click to upload</strong> or drag & drop<br />
+                    <strong>Click to upload</strong> or drag &amp; drop<br />
                     PDF file (max 50 pages)
                 </div>
                 <input type="file" id="pdfFile" accept=".pdf" onChange={handleFileSelect} />

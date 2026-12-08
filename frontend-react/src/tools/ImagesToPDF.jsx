@@ -66,6 +66,22 @@ export default function ImagesToPDF() {
     const [files, setFiles] = useState([])
     const [result, setResult] = useState(null)
     const [loading, setLoading] = useState(false)
+    const [isDragging, setIsDragging] = useState(false)
+
+    const handleDrop = (e) => {
+        e.preventDefault()
+        setIsDragging(false)
+        const dropped = Array.from(e.dataTransfer.files)
+        const images = dropped.filter(f => f.type.startsWith('image/'))
+        if (images.length === 0) {
+            showToast('Please drop image files (PNG, JPG, WebP)', 'error')
+            return
+        }
+        if (images.length < dropped.length) {
+            showToast('Some files were skipped because they are not images', 'error')
+        }
+        handleFileSelect({ target: { files: images } })
+    }
 
     const handleFileSelect = (e) => {
         const selectedFiles = Array.from(e.target.files)
@@ -113,10 +129,16 @@ export default function ImagesToPDF() {
     return (
         <>
 
-            <div className="file-upload" onClick={() => document.getElementById('imageFiles').click()}>
+            <div
+                className={`file-upload${isDragging ? ' dragover' : ''}`}
+                onClick={() => document.getElementById('imageFiles').click()}
+                onDragOver={(e) => { e.preventDefault(); setIsDragging(true) }}
+                onDragLeave={() => setIsDragging(false)}
+                onDrop={handleDrop}
+            >
                 <div className="file-upload-icon">↑</div>
                 <div className="file-upload-text">
-                    <strong>Click to upload</strong> or drag & drop<br />
+                    <strong>Click to upload</strong> or drag &amp; drop<br />
                     Images (PNG, JPG, WebP)
                 </div>
                 <input type="file" id="imageFiles" accept=".png,.jpg,.jpeg,.webp,.bmp,.tiff,.gif" multiple onChange={handleFileSelect} />
