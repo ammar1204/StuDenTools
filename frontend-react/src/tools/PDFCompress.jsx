@@ -8,6 +8,13 @@ export default function PDFCompress() {
     const [pageInfo, setPageInfo] = useState(null)
     const [result, setResult] = useState(null)
     const [loading, setLoading] = useState(false)
+    const [isDragging, setIsDragging] = useState(false) 
+
+    const handleDrop = (e) => {
+        e.preventDefault() // stop the browser from opening the PDF
+        setIsDragging(false)
+        handleFileSelect({ target: { files: e.dataTransfer.files } })
+    }
 
     const handleFileSelect = async (e) => {
         const selectedFile = e.target.files[0]
@@ -72,7 +79,12 @@ export default function PDFCompress() {
     return (
         <>
 
-            <div className="file-upload" onClick={() => document.getElementById('compressFile').click()}>
+            <div
+                className={`file-upload${isDragging ? ' dragover' : ''}`}
+                onClick={() => document.getElementById('compressFile').click()}
+                onDragOver={(e) => { e.preventDefault(); setIsDragging(true) }}
+                onDragLeave={() => setIsDragging(false)}
+                onDrop={handleDrop}>
                 <div className="file-upload-icon">↑</div>
                 <div className="file-upload-text">
                     <strong>Click to upload</strong> or drag & drop<br />
