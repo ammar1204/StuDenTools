@@ -61,6 +61,20 @@ async function buildPdfFromImages(files) {
     return pdf.output('blob')
 }
 
+// Image types this tool accepts (same list as the file picker's accept attribute)
+const IMAGE_EXTENSIONS = ['png', 'jpg', 'jpeg', 'webp', 'bmp', 'tiff', 'gif']
+
+/**
+ * Check a dropped file is an image we can put in the PDF.
+ * Uses the MIME type, or the file extension when the browser leaves the type empty.
+ * SVG is rejected because jsPDF's addImage can't embed it.
+ */
+function isSupportedImage(file) {
+    const ext = file.name.split('.').pop().toLowerCase()
+    if (file.type === 'image/svg+xml' || ext === 'svg') return false
+    return file.type.startsWith('image/') || IMAGE_EXTENSIONS.includes(ext)
+}
+
 export default function ImagesToPDF() {
     const { showToast } = useToast()
     const [files, setFiles] = useState([])
@@ -72,13 +86,14 @@ export default function ImagesToPDF() {
         e.preventDefault()
         setIsDragging(false)
         const dropped = Array.from(e.dataTransfer.files)
-        const images = dropped.filter(f => f.type.startsWith('image/'))
+        if (dropped.length === 0) return // e.g. selected text was dragged in, not files
+        const images = dropped.filter(isSupportedImage)
         if (images.length === 0) {
             showToast('Please drop image files (PNG, JPG, WebP)', 'error')
             return
         }
         if (images.length < dropped.length) {
-            showToast('Some files were skipped because they are not images', 'error')
+            showToast('Some files were skipped because they are not supported images', 'info')
         }
         handleFileSelect({ target: { files: images } })
     }
@@ -133,7 +148,10 @@ export default function ImagesToPDF() {
                 className={`file-upload${isDragging ? ' dragover' : ''}`}
                 onClick={() => document.getElementById('imageFiles').click()}
                 onDragOver={(e) => { e.preventDefault(); setIsDragging(true) }}
-                onDragLeave={() => setIsDragging(false)}
+                onDragLeave={(e) => {
+                    // only un-highlight when the cursor really leaves the box, not when it moves over the icon/text inside it
+                    if (!e.currentTarget.contains(e.relatedTarget)) setIsDragging(false)
+                }}
                 onDrop={handleDrop}
             >
                 <div className="file-upload-icon">↑</div>

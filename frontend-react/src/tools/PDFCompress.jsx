@@ -83,7 +83,10 @@ export default function PDFCompress() {
                 className={`file-upload${isDragging ? ' dragover' : ''}`}
                 onClick={() => document.getElementById('compressFile').click()}
                 onDragOver={(e) => { e.preventDefault(); setIsDragging(true) }}
-                onDragLeave={() => setIsDragging(false)}
+                onDragLeave={(e) => {
+                    // only un-highlight when the cursor really leaves the box, not when it moves over the icon/text inside it
+                    if (!e.currentTarget.contains(e.relatedTarget)) setIsDragging(false)
+                }}
                 onDrop={handleDrop}>
                 <div className="file-upload-icon">↑</div>
                 <div className="file-upload-text">
