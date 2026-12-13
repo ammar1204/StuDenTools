@@ -37,9 +37,11 @@ export default function PDFMerge() {
     const [files, setFiles] = useState([])
     const [result, setResult] = useState(null)
     const [loading, setLoading] = useState(false)
+    const [isDragging, setIsDragging] = useState(false)
 
-    const addFiles = (e) => {
-        const newFiles = Array.from(e.target.files)
+    // Shared by the file picker and drag & drop
+    const addFiles = (fileList) => {
+        const newFiles = Array.from(fileList || [])
         if (newFiles.length === 0) return
 
         // Validate each file is a PDF
@@ -58,9 +60,31 @@ export default function PDFMerge() {
 
         setFiles(combined)
         setResult(null)
+    }
 
+    const handleInputChange = (e) => {
+        addFiles(e.target.files)
         // Reset the input so the same file can be added again if needed
         e.target.value = ''
+    }
+
+    // The browser opens a dropped file in the tab unless dragover/drop call preventDefault()
+    const handleDragOver = (e) => {
+        e.preventDefault()
+        e.dataTransfer.dropEffect = 'copy'
+        if (!isDragging) setIsDragging(true)
+    }
+
+    const handleDragLeave = (e) => {
+        // Ignore leave events fired when moving over child elements
+        if (e.currentTarget.contains(e.relatedTarget)) return
+        setIsDragging(false)
+    }
+
+    const handleDrop = (e) => {
+        e.preventDefault()
+        setIsDragging(false)
+        addFiles(e.dataTransfer.files)
     }
 
     const removeFile = (index) => {
@@ -112,13 +136,19 @@ export default function PDFMerge() {
     return (
         <>
 
-            <div className="file-upload" onClick={() => document.getElementById('mergeFiles').click()}>
+            <div
+                className={`file-upload${isDragging ? ' dragover' : ''}`}
+                onClick={() => document.getElementById('mergeFiles').click()}
+                onDragOver={handleDragOver}
+                onDragLeave={handleDragLeave}
+                onDrop={handleDrop}
+            >
                 <div className="file-upload-icon">↑</div>
                 <div className="file-upload-text">
                     <strong>Click to add PDFs</strong> or drag & drop<br />
                     {files.length === 0 ? 'Add PDF files one by one or multiple at once' : 'Add more PDFs'}
                 </div>
-                <input type="file" id="mergeFiles" accept=".pdf" multiple onChange={addFiles} />
+                <input type="file" id="mergeFiles" accept=".pdf" multiple onChange={handleInputChange} />
             </div>
 
             {files.length > 0 && (
