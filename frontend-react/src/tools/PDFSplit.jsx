@@ -44,6 +44,20 @@ export default function PDFSplit() {
     const [endPage, setEndPage] = useState(1)
     const [result, setResult] = useState(null)
     const [loading, setLoading] = useState(false)
+    const [isDragging, setIsDragging] = useState(false) 
+
+    
+    const handleDrop = (e) => {
+        e.preventDefault() // stop the browser from opening the PDF
+        setIsDragging(false)
+        const droppedFile = e.dataTransfer.files[0]
+        if (!droppedFile) return
+        if (droppedFile.type !== 'application/pdf' && !droppedFile.name.toLowerCase().endsWith('.pdf')) {
+            showToast('Please drop a PDF file', 'error')
+            return
+        }
+        handleFileSelect({ target: { files: [droppedFile] } })
+    }
 
     const handleFileSelect = async (e) => {
         const selectedFile = e.target.files[0]
@@ -109,7 +123,16 @@ export default function PDFSplit() {
     return (
         <>
 
-            <div className="file-upload" onClick={() => document.getElementById('splitFile').click()}>
+            <div
+                className={`file-upload${isDragging ? ' dragover' : ''}`}
+                onClick={() => document.getElementById('splitFile').click()}
+                onDragOver={(e) => { e.preventDefault(); setIsDragging(true) }}
+                onDragLeave={(e) => {
+                    // only un-highlight when the cursor really leaves the box, not when it moves over the icon/text inside it
+                    if (!e.currentTarget.contains(e.relatedTarget)) setIsDragging(false)
+                }}
+                onDrop={handleDrop}
+                >
                 <div className="file-upload-icon">↑</div>
                 <div className="file-upload-text">
                     <strong>Click to upload</strong> or drag & drop<br />
